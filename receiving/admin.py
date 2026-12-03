@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from receiving.models import Product, PurchaseOrder, PurchaseOrderLine, Vendor, VendorItemCode
+from receiving.models import (
+    Invoice,
+    InvoiceCharge,
+    InvoiceLine,
+    Product,
+    PurchaseOrder,
+    PurchaseOrderLine,
+    Vendor,
+    VendorItemCode,
+)
 
 
 class ReadOnlyAdminMixin:
@@ -40,3 +49,17 @@ class PurchaseOrderLineInline(ReadOnlyAdminMixin, admin.TabularInline):
 class PurchaseOrderAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ['po_number', 'vendor', 'order_date', 'currency', 'status']
     inlines = [PurchaseOrderLineInline]
+
+
+class InvoiceLineInline(ReadOnlyAdminMixin, admin.TabularInline):
+    model = InvoiceLine
+
+
+class InvoiceChargeInline(ReadOnlyAdminMixin, admin.TabularInline):
+    model = InvoiceCharge
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ['source_name', 'invoice_number', 'invoice_date', 'document_type', 'currency', 'total', 'parse_error']
+    inlines = [InvoiceLineInline, InvoiceChargeInline]
