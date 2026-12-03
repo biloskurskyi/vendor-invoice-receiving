@@ -8,6 +8,7 @@ from receiving.models import (
     Product,
     PurchaseOrder,
     PurchaseOrderLine,
+    Receipt,
     Vendor,
     VendorItemCode,
 )
@@ -66,6 +67,11 @@ class InvoiceIssueInline(ReadOnlyAdminMixin, admin.TabularInline):
 
 @admin.register(Invoice)
 class InvoiceAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ['source_name', 'status', 'vendor', 'invoice_number', 'invoice_date', 'document_type', 'total']
+    list_display = ['source_name', 'status', 'vendor', 'invoice_number', 'invoice_date', 'total', 'decided_by']
     list_filter = ['status']
     inlines = [InvoiceIssueInline, InvoiceLineInline, InvoiceChargeInline]
+
+
+@admin.register(Receipt)
+class ReceiptAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ['created_at', 'product', 'quantity', 'po_line', 'invoice_line']

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
@@ -114,6 +115,8 @@ class Invoice(models.Model):
     status = models.CharField(max_length=20, choices=InvoiceStatus, default=InvoiceStatus.NEEDS_REVIEW)
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, null=True, blank=True)
     purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.PROTECT, null=True, blank=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -194,3 +197,20 @@ class InvoiceIssue(models.Model):
 
     def __str__(self):
         return f'{self.invoice} {self.code}'
+
+
+class Receipt(models.Model):
+    invoice_line = models.OneToOneField(InvoiceLine, on_delete=models.PROTECT)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    po_line = models.ForeignKey(PurchaseOrderLine, on_delete=models.PROTECT, null=True, blank=True)
+    quantity = models.DecimalField(max_digits=12, decimal_places=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        constraints = [
+            models.CheckConstraint(condition=Q(quantity__gt=0), name='receipt_quantity_positive'),
+        ]
+
+    def __str__(self):
+        return f'{self.invoice_line} {self.product}'
