@@ -12,6 +12,8 @@ docker compose up
 
 or `make run`. The app is served at http://localhost:8080 (Django admin login at http://localhost:8080/admin/). PostgreSQL runs in the same compose project and is not exposed to the host.
 
+On start the app applies migrations and runs `python manage.py load_reference_data`, which loads vendors, the catalog, vendor item codes and purchase orders from `data/`. Rows that already exist are left untouched, so a restart never resets stock. The admin shows this data read-only; create a login with `docker compose exec web python manage.py createsuperuser`.
+
 ## Test
 
 ```
