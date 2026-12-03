@@ -108,6 +108,14 @@ def test_csv_layout_that_is_not_among_the_samples_is_read():
         ('word_for_number.csv', 'INVOICE,DATE,CODE,QTY,PRICE,AMOUNT\nA-1,2026-11-12,X-1,two,1.10,2.20\n'),
         ('extra_cell.csv', 'INVOICE,DATE,CODE,QTY,PRICE,AMOUNT\nA-1,2026-11-12,X-1,2,1.10,2.20,9.99\n'),
         ('scan.pdf', '%PDF-1.7'),
+        (
+            'date_as_number.json',
+            '{"invoice_number": "A-1", "invoice_date": 20261112, "lines": [{"line_no": 1, "item_code": "X-1", "quantity": 3, "unit_price": 1.10, "amount": 3.30, "serial_numbers": []}]}',
+        ),
+        (
+            'serial_numbers_as_text.json',
+            '{"invoice_number": "A-1", "invoice_date": "2026-11-12", "lines": [{"line_no": 1, "item_code": "X-1", "quantity": 3, "unit_price": 1.10, "amount": 3.30, "serial_numbers": "ABC"}]}',
+        ),
     ],
 )
 def test_unreadable_file_is_kept_with_its_reason_and_no_lines(name, text):

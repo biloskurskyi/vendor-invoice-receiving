@@ -83,6 +83,19 @@ class PurchaseOrderLine(models.Model):
         return f'{self.purchase_order} {self.product}'
 
 
+class InvoiceStatus(models.TextChoices):
+    UNREADABLE = 'unreadable'
+    DUPLICATE = 'duplicate'
+    NEEDS_REVIEW = 'needs_review'
+    MATCHED = 'matched'
+    RECEIVED = 'received'
+    REJECTED = 'rejected'
+
+
+ACTIVE_INVOICE_STATUSES = [InvoiceStatus.NEEDS_REVIEW, InvoiceStatus.MATCHED, InvoiceStatus.RECEIVED]
+FINAL_INVOICE_STATUSES = [InvoiceStatus.UNREADABLE, InvoiceStatus.RECEIVED, InvoiceStatus.REJECTED]
+
+
 class Invoice(models.Model):
     source_name = models.CharField(max_length=255)
     source_text = models.TextField()
@@ -98,12 +111,20 @@ class Invoice(models.Model):
     total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=InvoiceStatus, default=InvoiceStatus.NEEDS_REVIEW)
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, null=True, blank=True)
+    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.PROTECT, null=True, blank=True)
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=~Q(parse_error='') | (~Q(invoice_number='') & Q(invoice_date__isnull=False)),
                 name='invoice_is_read_or_has_parse_error',
+            ),
+            models.UniqueConstraint(
+                fields=['vendor', 'invoice_number'],
+                condition=Q(status__in=ACTIVE_INVOICE_STATUSES),
+                name='invoice_number_unique_per_vendor_among_active',
             ),
         ]
 
@@ -121,6 +142,12 @@ class InvoiceLine(models.Model):
     unit_price = models.DecimalField(max_digits=12, decimal_places=6)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     serial_numbers = models.JSONField(default=list, blank=True)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, null=True, blank=True)
+    po_line = models.ForeignKey(PurchaseOrderLine, on_delete=models.PROTECT, null=True, blank=True)
+    suggested_po_line = models.ForeignKey(
+        PurchaseOrderLine, on_delete=models.PROTECT, null=True, blank=True, related_name='+'
+    )
+    stock_quantity = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
 
     class Meta:
         ordering = ['line_no']
@@ -136,3 +163,34 @@ class InvoiceCharge(models.Model):
 
     def __str__(self):
         return f'{self.invoice} {self.charge_type}'
+
+
+class InvoiceIssue(models.Model):
+    class Code(models.TextChoices):
+        VENDOR_UNKNOWN = 'vendor_unknown'
+        DUPLICATE = 'duplicate'
+        DOCUMENT_TYPE = 'document_type'
+        PURCHASE_ORDER = 'purchase_order'
+        CURRENCY = 'currency'
+        UNKNOWN_ITEM = 'unknown_item'
+        NOT_ON_ORDER = 'not_on_order'
+        UNIT = 'unit'
+        UNIT_CONVERTED = 'unit_converted'
+        QUANTITY = 'quantity'
+        OVER_ORDERED = 'over_ordered'
+        PRICE = 'price'
+        SERIAL_NUMBERS = 'serial_numbers'
+        LINE_AMOUNT = 'line_amount'
+        SUBTOTAL = 'subtotal'
+        TOTAL = 'total'
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='issues')
+    line = models.ForeignKey(InvoiceLine, on_delete=models.CASCADE, null=True, blank=True)
+    code = models.CharField(max_length=20, choices=Code)
+    message = models.TextField()
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.invoice} {self.code}'

@@ -3,6 +3,7 @@ from django.contrib import admin
 from receiving.models import (
     Invoice,
     InvoiceCharge,
+    InvoiceIssue,
     InvoiceLine,
     Product,
     PurchaseOrder,
@@ -59,7 +60,12 @@ class InvoiceChargeInline(ReadOnlyAdminMixin, admin.TabularInline):
     model = InvoiceCharge
 
 
+class InvoiceIssueInline(ReadOnlyAdminMixin, admin.TabularInline):
+    model = InvoiceIssue
+
+
 @admin.register(Invoice)
 class InvoiceAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
-    list_display = ['source_name', 'invoice_number', 'invoice_date', 'document_type', 'currency', 'total', 'parse_error']
-    inlines = [InvoiceLineInline, InvoiceChargeInline]
+    list_display = ['source_name', 'status', 'vendor', 'invoice_number', 'invoice_date', 'document_type', 'total']
+    list_filter = ['status']
+    inlines = [InvoiceIssueInline, InvoiceLineInline, InvoiceChargeInline]
