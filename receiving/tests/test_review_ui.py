@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.urls import reverse
 
 from receiving.forms import MAX_UPLOAD_BYTES
+from receiving.middleware import MAX_REQUEST_BYTES
 from receiving.models import Invoice, InvoiceStatus, Product, PurchaseOrder
 from receiving.tests.test_matching import sample_text, store_sample
 
@@ -79,6 +80,14 @@ def test_upload_refuses_a_file_that_is_not_a_small_text_invoice(staff_client, na
     response = upload(staff_client, name, content)
 
     assert response.status_code == 400
+    assert not Invoice.objects.exists()
+
+
+# A huge upload must be refused by its declared size before Django reads the body into memory or onto disk.
+def test_request_larger_than_the_limit_is_refused_before_it_is_read(staff_client):
+    response = upload(staff_client, 'inv.json', b' ' * (MAX_REQUEST_BYTES + 1))
+
+    assert response.status_code == 413
     assert not Invoice.objects.exists()
 
 

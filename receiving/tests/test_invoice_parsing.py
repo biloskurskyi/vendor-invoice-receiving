@@ -116,6 +116,10 @@ def test_csv_layout_that_is_not_among_the_samples_is_read():
             'serial_numbers_as_text.json',
             '{"invoice_number": "A-1", "invoice_date": "2026-11-12", "lines": [{"line_no": 1, "item_code": "X-1", "quantity": 3, "unit_price": 1.10, "amount": 3.30, "serial_numbers": "ABC"}]}',
         ),
+        (
+            'quantity_as_true.json',
+            '{"invoice_number": "A-1", "invoice_date": "2026-11-12", "lines": [{"line_no": 1, "item_code": "X-1", "quantity": true, "unit_price": 1.10, "amount": 1.10, "serial_numbers": []}]}',
+        ),
     ],
 )
 def test_unreadable_file_is_kept_with_its_reason_and_no_lines(name, text):
