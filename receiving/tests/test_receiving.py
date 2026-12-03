@@ -8,8 +8,8 @@ from django.db import IntegrityError
 from receiving import services
 from receiving.models import Invoice, InvoiceStatus, Product, PurchaseOrder, PurchaseOrderLine, Receipt
 from receiving.outcomes import build_outcomes
-from receiving.services import approve_invoice, receive_invoice, reject_invoice
-from receiving.tests.test_matching import store_sample
+from receiving.services import approve_invoice, receive_invoice, reject_invoice, store_invoice
+from receiving.tests.test_matching import sample_text, store_sample
 
 pytestmark = pytest.mark.django_db
 
@@ -141,6 +141,18 @@ def test_invoice_with_an_unresolved_line_or_a_memo_cannot_be_approved(staff, nam
 
     assert on_hand(sku) == before
     assert not Receipt.objects.exists()
+
+
+# The issue says "2.5 chains cannot be received"; an approval that received them anyway would put half a piece in stock.
+def test_part_of_a_piece_cannot_be_approved_into_stock(staff):
+    text = sample_text('inv_01.json').replace('"quantity": 2,', '"quantity": 2.5,')
+    invoice = store_invoice('inv_01.json', text)
+    assert invoice.status == InvoiceStatus.NEEDS_REVIEW
+
+    with pytest.raises(ValidationError):
+        approve_invoice(invoice, staff)
+
+    assert on_hand('CHN-2001') == Decimal('4')
 
 
 # A rejected invoice that could still be received would put refused goods into stock.

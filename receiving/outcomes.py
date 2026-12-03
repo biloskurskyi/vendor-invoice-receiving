@@ -16,6 +16,7 @@ from receiving.models import (
 from receiving.services import store_invoice
 
 INVOICES_DIR = settings.BASE_DIR / 'data' / 'invoices'
+INVOICE_SUFFIXES = {'.json', '.csv'}
 RECEIVED_NOTE = 'No discrepancies found; received automatically.'
 # Children before the rows they point to: the foreign keys are protected.
 MODELS_TO_EMPTY = [Receipt, Invoice, PurchaseOrderLine, PurchaseOrder, VendorItemCode, Product, Vendor]
@@ -30,6 +31,7 @@ def build_outcomes():
         invoices = [
             invoice_outcome(store_invoice(path.name, path.read_text(encoding='utf-8')))
             for path in sorted(INVOICES_DIR.iterdir())
+            if path.suffix in INVOICE_SUFFIXES
         ]
         outcomes = {
             'invoices': invoices,

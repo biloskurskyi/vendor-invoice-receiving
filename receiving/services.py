@@ -82,12 +82,20 @@ def receive_invoice(invoice, approved_by=None):
         raise ValidationError('An invoice with open issues is received only after a person approves it.')
     if invoice.document_type not in PURCHASE_DOCUMENT_TYPES:
         raise ValidationError(f'{invoice.document_type} is not a purchase invoice and is not received into stock.')
+    if invoice.issues.filter(code=InvoiceIssue.Code.QUANTITY).exists():
+        raise ValidationError('A quantity that cannot be in stock (zero, negative or part of a piece) is not received.')
     lines = list(invoice.lines.all())
     for line in lines:
-        if line.product_id is None or line.stock_quantity is None or line.stock_quantity <= 0:
+        if line.product_id is None or line.stock_quantity is None:
             raise ValidationError(f'Line {line.line_no} has no product or no quantity to receive.')
 
-    list(Product.objects.select_for_update().filter(pk__in=[line.product_id for line in lines]).order_by('pk'))
+    # no_key: the invoice lines saved above already hold a key-share lock on these products through their foreign key;
+    # a full FOR UPDATE taken after it by two invoices at once would deadlock.
+    list(
+        Product.objects.select_for_update(no_key=True)
+        .filter(pk__in=[line.product_id for line in lines])
+        .order_by('pk')
+    )
     Receipt.objects.bulk_create(
         Receipt(invoice_line=line, product_id=line.product_id, po_line_id=line.po_line_id, quantity=line.stock_quantity)
         for line in lines
