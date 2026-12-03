@@ -80,7 +80,8 @@ def clean(instance, label):
 def parse_json(text):
     try:
         data = json.loads(text, parse_float=Decimal)
-    except json.JSONDecodeError as error:
+    # ValueError also covers an integer of more than 4300 digits; RecursionError covers deeply nested brackets.
+    except (ValueError, RecursionError) as error:
         raise ValidationError(f'The file is not valid JSON: {error}') from error
 
     if not isinstance(data, dict):
@@ -102,6 +103,9 @@ def parse_json(text):
     numbers += [item.get('amount') for item in charge_items]
     if any(isinstance(number, bool) for number in numbers):
         raise ValidationError('A number of the JSON file is true or false, not a number.')
+    # int() of 1E+1000000 or Infinity would take minutes or fail outside the model's checks.
+    if not all(type(item.get('line_no')) is int for item in line_items):
+        raise ValidationError('A line number of the JSON file is not a whole number.')
     for item in line_items:
         serial_numbers = item.get('serial_numbers') or []
         if not (isinstance(serial_numbers, list) and all(isinstance(number, str) for number in serial_numbers)):

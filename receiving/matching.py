@@ -26,6 +26,8 @@ PURCHASE_DOCUMENT_TYPES = {'', 'INVOICE'}
 LEGAL_FORM_WORDS = {'llc', 'inc', 'co', 'srl'}
 CENT = Decimal('0.01')
 STOCK_QUANTITY_STEP = Decimal('0.000001')
+# DecimalField(12, 6) of stock and receipts holds six digits before the point.
+STOCK_QUANTITY_LIMIT = Decimal(10) ** 6
 
 Code = InvoiceIssue.Code
 
@@ -170,8 +172,13 @@ def convert_to_stock_unit(invoice, line):
         message = f'Unit "{line.uom}" cannot be turned into {product.unit}, the stock unit of {product.sku}.'
         return None, [issue(invoice, Code.UNIT, message, line)]
 
+    stock_quantity = to_stock_quantity(line.quantity * factor)
+    if stock_quantity >= STOCK_QUANTITY_LIMIT:
+        message = f'Quantity {plain(stock_quantity)} {product.unit} of {product.sku} is larger than stock can hold.'
+        return None, [issue(invoice, Code.QUANTITY, message, line)]
+
     issues = []
-    line.stock_quantity = to_stock_quantity(line.quantity * factor)
+    line.stock_quantity = stock_quantity
     stock_price = line.unit_price
     if factor != 1:
         stock_price = to_cents(line.unit_price / factor)

@@ -177,3 +177,13 @@ def test_received_invoice_is_not_checked_again():
 
     invoice.refresh_from_db()
     assert invoice.status == InvoiceStatus.RECEIVED
+
+
+# 700,000 dwt is more grams than the stock columns hold; the database would refuse the line and the upload would be lost.
+def test_quantity_too_large_for_stock_waits_for_a_person_instead_of_failing():
+    text = sample_text('inv_10.json').replace('"quantity": 25,', '"quantity": 700000,', 1)
+
+    invoice = store_invoice('inv_10.json', text)
+
+    assert invoice.status == InvoiceStatus.NEEDS_REVIEW
+    assert Code.QUANTITY in issue_codes(invoice)

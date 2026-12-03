@@ -20,7 +20,7 @@ The admin shows this data read-only; create an admin login with `docker compose 
 
 ## API
 
-A program submits and reads invoices with the same login (HTTP Basic; a browser session works too). Without a login the answer is 401.
+A program submits and reads invoices with the same login (HTTP Basic; a browser session works too). Without a login the answer is 403 (no password prompt, so a browser never keeps the password for forged requests).
 
 ```
 curl -u staff:local-dev-only-not-a-secret -F file=@data/invoices/inv_01.json http://localhost:8080/api/invoices/

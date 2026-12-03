@@ -87,7 +87,8 @@
 
     {% if is_open %}
       <form method="post" action="{% url 'approve_invoice' invoice.pk %}" style="display: inline">
-        {% csrf_token %}<button type="submit">Approve and receive</button>
+        {% csrf_token %}<input type="hidden" name="issues" value="{{ issue_ids }}">
+        <button type="submit">Approve and receive</button>
       </form>
       <form method="post" action="{% url 'reject_invoice' invoice.pk %}" style="display: inline">
         {% csrf_token %}<button type="submit">Reject</button>

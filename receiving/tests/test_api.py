@@ -30,8 +30,8 @@ def upload(client, name, content, **headers):
 
 
 # DRF is not covered by LoginRequiredMiddleware: without IsAuthenticated the API would be open to anyone, and a program
-# must get 401, not a redirect to the HTML login page.
-def test_api_answers_401_to_a_request_without_a_login(client):
+# must get a refusal, not a redirect to the HTML login page.
+def test_api_refuses_a_request_without_a_login(client):
     invoice = store_sample('inv_08.json')
 
     responses = [
@@ -40,7 +40,7 @@ def test_api_answers_401_to_a_request_without_a_login(client):
         upload(client, 'inv_01.json', sample_text('inv_01.json').encode()),
     ]
 
-    assert [response.status_code for response in responses] == [401, 401, 401]
+    assert [response.status_code for response in responses] == [403, 403, 403]
     assert Invoice.objects.count() == 1
 
 
