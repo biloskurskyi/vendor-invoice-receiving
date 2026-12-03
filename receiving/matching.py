@@ -62,7 +62,7 @@ def match_invoice(invoice, lines):
         for code in VendorItemCode.objects.filter(vendor=invoice.vendor).select_related('product')
     }
     for line in lines:
-        line.product = products.get(line.item_code)
+        line.product = products.get(line.item_code) or line.confirmed_product
 
     if invoice.document_type not in PURCHASE_DOCUMENT_TYPES:
         message = f'{invoice.document_type} is not a purchase invoice: its goods are not received into own stock.'

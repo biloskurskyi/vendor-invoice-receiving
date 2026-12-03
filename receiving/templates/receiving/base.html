@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Invoice receiving{% endblock %}</title>
+  <style>
+    body { font-family: sans-serif; margin: 1.5rem; }
+    table { border-collapse: collapse; margin-bottom: 1rem; }
+    th, td { border: 1px solid #999; padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+    pre { background: #f4f4f4; padding: 0.5rem; overflow-x: auto; }
+    .columns { display: flex; gap: 2rem; align-items: flex-start; }
+    .columns > section { flex: 1; min-width: 0; }
+  </style>
+</head>
+<body>
+  {% if user.is_authenticated %}
+    <nav>
+      <a href="{% url 'invoice_list' %}">Invoices</a> |
+      <a href="{% url 'product_list' %}">Stock</a> |
+      <a href="{% url 'purchaseorder_list' %}">Purchase orders</a> |
+      {{ user.username }}
+      <form method="post" action="{% url 'logout' %}" style="display: inline">
+        {% csrf_token %}<button type="submit">Sign out</button>
+      </form>
+    </nav>
+  {% endif %}
+  {% for message in messages %}
+    <p><strong>{{ message.tags|capfirst }}:</strong> {{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</body>
+</html>

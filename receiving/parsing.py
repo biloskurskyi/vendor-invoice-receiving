@@ -97,6 +97,11 @@ def parse_json(text):
         raise ValidationError('The JSON file does not have the vendor, lines and charges of an invoice.')
     if not isinstance(data.get('invoice_date'), str | None):
         raise ValidationError('The invoice date of the JSON file is not text.')
+    numbers = [data.get(field) for field in ('subtotal', 'tax', 'total')]
+    numbers += [item.get(field) for item in line_items for field in ('line_no', 'quantity', 'unit_price', 'amount')]
+    numbers += [item.get('amount') for item in charge_items]
+    if any(isinstance(number, bool) for number in numbers):
+        raise ValidationError('A number of the JSON file is true or false, not a number.')
     for item in line_items:
         serial_numbers = item.get('serial_numbers') or []
         if not (isinstance(serial_numbers, list) and all(isinstance(number, str) for number in serial_numbers)):
