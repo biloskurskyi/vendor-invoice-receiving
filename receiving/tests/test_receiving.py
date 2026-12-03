@@ -8,7 +8,7 @@ from django.db import IntegrityError
 from receiving import services
 from receiving.models import Invoice, InvoiceStatus, Product, PurchaseOrder, PurchaseOrderLine, Receipt
 from receiving.outcomes import build_outcomes
-from receiving.services import approve_invoice, receive_invoice, reject_invoice, store_invoice
+from receiving.services import approve_invoice, issue_ids, receive_invoice, reject_invoice, store_invoice
 from receiving.tests.test_matching import sample_text, store_sample
 
 pytestmark = pytest.mark.django_db
@@ -82,7 +82,7 @@ def test_approval_by_a_person_receives_the_invoice_and_records_who_approved(staf
     invoice = store_sample('inv_08.json')
     assert on_hand('DIA-5003') == Decimal('1')
 
-    approve_invoice(invoice, staff)
+    approve_invoice(invoice, staff, issue_ids(invoice))
 
     assert invoice.status == InvoiceStatus.RECEIVED
     assert invoice.decided_by == staff
@@ -94,10 +94,10 @@ def test_approval_by_a_person_receives_the_invoice_and_records_who_approved(staf
 # A double click on "approve" or a repeated request must not add the goods to stock a second time.
 def test_second_approval_adds_nothing(staff):
     invoice = store_sample('inv_08.json')
-    approve_invoice(invoice, staff)
+    approve_invoice(invoice, staff, issue_ids(invoice))
 
     with pytest.raises(ValidationError):
-        approve_invoice(invoice, staff)
+        approve_invoice(invoice, staff, issue_ids(invoice))
 
     assert on_hand('DIA-5003') == Decimal('2')
     assert Receipt.objects.count() == 1
@@ -112,7 +112,7 @@ def test_failure_in_the_middle_of_receiving_leaves_nothing_behind(staff, monkeyp
     monkeypatch.setattr(services, 'close_purchase_order_if_complete', fail)
 
     with pytest.raises(RuntimeError):
-        approve_invoice(invoice, staff)
+        approve_invoice(invoice, staff, issue_ids(invoice))
 
     invoice.refresh_from_db()
     assert invoice.status == InvoiceStatus.NEEDS_REVIEW
@@ -137,7 +137,7 @@ def test_invoice_with_an_unresolved_line_or_a_memo_cannot_be_approved(staff, nam
     before = on_hand(sku)
 
     with pytest.raises(ValidationError):
-        approve_invoice(invoice, staff)
+        approve_invoice(invoice, staff, issue_ids(invoice))
 
     assert on_hand(sku) == before
     assert not Receipt.objects.exists()
@@ -150,7 +150,7 @@ def test_part_of_a_piece_cannot_be_approved_into_stock(staff):
     assert invoice.status == InvoiceStatus.NEEDS_REVIEW
 
     with pytest.raises(ValidationError):
-        approve_invoice(invoice, staff)
+        approve_invoice(invoice, staff, issue_ids(invoice))
 
     assert on_hand('CHN-2001') == Decimal('4')
 

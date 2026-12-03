@@ -64,8 +64,11 @@ def correct_invoice(invoice, line_formset):
 
 
 @transaction.atomic
-def approve_invoice(invoice, user):
+def approve_invoice(invoice, user, seen_issue_ids):
     lock_open_invoice(invoice)
+    # Every check makes new issue rows: other ids mean someone corrected the invoice after the page was opened.
+    if issue_ids(invoice) != seen_issue_ids:
+        raise ValidationError('The invoice changed since the page was opened. Look at it again.')
     seen = issue_messages(invoice)
     check_invoice(invoice)
     # The person approved the issues they saw; if the picture changed meanwhile, the invoice waits with the new one.
@@ -126,6 +129,10 @@ def lock_open_invoice(invoice):
     invoice.refresh_from_db(from_queryset=Invoice.objects.select_for_update())
     if invoice.status not in OPEN_INVOICE_STATUSES:
         raise ValidationError(f'An invoice that is {invoice.get_status_display().lower()} cannot be decided again.')
+
+
+def issue_ids(invoice):
+    return ','.join(str(pk) for pk in invoice.issues.values_list('pk', flat=True))
 
 
 def issue_messages(invoice):

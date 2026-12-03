@@ -98,11 +98,12 @@ LOGOUT_REDIRECT_URL = 'login'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # DRF views are exempt from LoginRequiredMiddleware; IsAuthenticated closes them instead.
-# Basic comes first so that a request without a login gets 401 with WWW-Authenticate, not 403.
+# Session comes first so that a request without a login gets 403, not a 401 that makes a browser ask for the password:
+# a browser keeps a Basic password and adds it to forged cross-site requests, and DRF checks CSRF only for sessions.
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.BasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.BasicAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],

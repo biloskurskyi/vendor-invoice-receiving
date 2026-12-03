@@ -6,7 +6,14 @@ from django.views.generic import ListView
 
 from receiving.forms import InvoiceLineFormSet, UploadForm
 from receiving.models import Invoice, InvoiceStatus, Product, PurchaseOrder
-from receiving.services import OPEN_INVOICE_STATUSES, approve_invoice, correct_invoice, reject_invoice, store_invoice
+from receiving.services import (
+    OPEN_INVOICE_STATUSES,
+    approve_invoice,
+    correct_invoice,
+    issue_ids,
+    reject_invoice,
+    store_invoice,
+)
 
 
 class InvoiceListView(ListView):
@@ -46,6 +53,7 @@ def invoice_detail(request, pk):
         'formset': formset,
         'is_open': invoice.status in OPEN_INVOICE_STATUSES,
         'issues': invoice.issues.select_related('line'),
+        'issue_ids': issue_ids(invoice),
         'charges': invoice.charges.all(),
     }
     return render(request, 'receiving/invoice_detail.html', context)
@@ -54,7 +62,7 @@ def invoice_detail(request, pk):
 @require_POST
 def approve(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk)
-    if decide(request, approve_invoice, invoice, request.user):
+    if decide(request, approve_invoice, invoice, request.user, request.POST.get('issues', '')):
         if invoice.status == InvoiceStatus.RECEIVED:
             messages.success(request, 'The invoice is received into stock.')
         else:
@@ -70,9 +78,9 @@ def reject(request, pk):
     return redirect('invoice_detail', pk=pk)
 
 
-def decide(request, action, invoice, argument):
+def decide(request, action, invoice, *arguments):
     try:
-        action(invoice, argument)
+        action(invoice, *arguments)
     except ValidationError as error:
         messages.error(request, ' '.join(error.messages))
         return False

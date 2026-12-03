@@ -25,4 +25,6 @@ class UploadForm(forms.Form):
         return upload
 
 
-InvoiceLineFormSet = forms.modelformset_factory(InvoiceLine, fields=['confirmed_product', 'quantity'], extra=0)
+InvoiceLineFormSet = forms.modelformset_factory(
+    InvoiceLine, fields=['confirmed_product', 'quantity'], extra=0, edit_only=True
+)

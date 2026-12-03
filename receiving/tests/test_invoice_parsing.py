@@ -99,7 +99,8 @@ def test_csv_layout_that_is_not_among_the_samples_is_read():
     )
 
 
-# A file the system cannot read must stay visible with its reason and must never turn into guessed lines.
+# A file the system cannot read must stay visible with its reason and must never turn into guessed lines,
+# a server error or minutes of work.
 @pytest.mark.parametrize(
     ('name', 'text'),
     [
@@ -119,6 +120,16 @@ def test_csv_layout_that_is_not_among_the_samples_is_read():
         (
             'quantity_as_true.json',
             '{"invoice_number": "A-1", "invoice_date": "2026-11-12", "lines": [{"line_no": 1, "item_code": "X-1", "quantity": true, "unit_price": 1.10, "amount": 1.10, "serial_numbers": []}]}',
+        ),
+        ('deep_nesting.json', '[' * 100_000 + ']' * 100_000),
+        ('huge_integer.json', '{"invoice_number": "A-1", "total": ' + '1' * 5000 + '}'),
+        (
+            'line_no_infinity.json',
+            '{"invoice_number": "A-1", "invoice_date": "2026-11-12", "lines": [{"line_no": Infinity, "item_code": "X-1", "quantity": 1, "unit_price": 1.10, "amount": 1.10, "serial_numbers": []}]}',
+        ),
+        (
+            'line_no_huge_exponent.json',
+            '{"invoice_number": "A-1", "invoice_date": "2026-11-12", "lines": [{"line_no": 1E+1000000, "item_code": "X-1", "quantity": 1, "unit_price": 1.10, "amount": 1.10, "serial_numbers": []}]}',
         ),
     ],
 )

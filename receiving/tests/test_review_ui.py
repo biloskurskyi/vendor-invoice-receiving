@@ -8,7 +8,8 @@ from django.urls import reverse
 
 from receiving.forms import MAX_UPLOAD_BYTES
 from receiving.middleware import MAX_REQUEST_BYTES
-from receiving.models import Invoice, InvoiceStatus, Product, PurchaseOrder
+from receiving.models import Invoice, InvoiceStatus, Product, PurchaseOrder, Receipt
+from receiving.services import issue_ids
 from receiving.tests.test_matching import sample_text, store_sample
 
 pytestmark = pytest.mark.django_db
@@ -103,7 +104,7 @@ def test_approval_on_the_screen_receives_inv_08_and_closes_its_order(staff_clien
     invoice = store_sample('inv_08.json')
     before = on_hand('DIA-5003')
 
-    staff_client.post(reverse('approve_invoice', args=[invoice.pk]))
+    staff_client.post(reverse('approve_invoice', args=[invoice.pk]), {'issues': issue_ids(invoice)})
 
     invoice.refresh_from_db()
     assert invoice.status == InvoiceStatus.RECEIVED
@@ -118,12 +119,27 @@ def test_product_confirmed_by_a_person_survives_the_check_and_is_received(staff_
     data = line_formset_data(invoice, {'HS-CG-FS': 'MTL-6004', 'HS-JR5-SS': 'FND-4004'})
 
     staff_client.post(reverse('invoice_detail', args=[invoice.pk]), data)
-    staff_client.post(reverse('approve_invoice', args=[invoice.pk]))
+    staff_client.post(reverse('approve_invoice', args=[invoice.pk]), {'issues': issue_ids(invoice)})
 
     invoice.refresh_from_db()
     assert invoice.status == InvoiceStatus.RECEIVED
     assert on_hand('MTL-6004') == Decimal('600')
     assert on_hand('FND-4004') == Decimal('1300')
+
+
+# Two people on one invoice: what one approves must be what they saw, not a quantity another person changed meanwhile.
+def test_approval_of_a_page_opened_before_someone_else_corrected_the_invoice_receives_nothing(staff_client):
+    invoice = store_sample('inv_07.json')
+    seen_on_the_page = issue_ids(invoice)
+    data = line_formset_data(invoice, {})
+    data['form-0-quantity'] = '100'
+    staff_client.post(reverse('invoice_detail', args=[invoice.pk]), data)
+
+    staff_client.post(reverse('approve_invoice', args=[invoice.pk]), {'issues': seen_on_the_page})
+
+    invoice.refresh_from_db()
+    assert invoice.status == InvoiceStatus.NEEDS_REVIEW
+    assert not Receipt.objects.exists()
 
 
 # A vendor's text is shown as text: markup in a note must not run in the staff member's browser or change the status.
