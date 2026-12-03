@@ -29,6 +29,7 @@ class Product(models.Model):
     on_hand = models.DecimalField(max_digits=12, decimal_places=6)
 
     class Meta:
+        ordering = ['sku']
         constraints = [
             models.CheckConstraint(condition=Q(on_hand__gte=0), name='product_on_hand_not_negative'),
         ]
@@ -151,6 +152,14 @@ class InvoiceLine(models.Model):
         PurchaseOrderLine, on_delete=models.PROTECT, null=True, blank=True, related_name='+'
     )
     stock_quantity = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
+    confirmed_product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='+',
+        verbose_name='product (if the code is unknown)',
+    )
 
     class Meta:
         ordering = ['line_no']

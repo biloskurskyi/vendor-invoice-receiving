@@ -1,0 +1,97 @@
+{% extends 'receiving/base.html' %}
+{% load receiving_tags %}
+
+{% block content %}
+  <h1>{{ invoice.source_name }}: {{ invoice.get_status_display }}</h1>
+  <div class="columns">
+    <section>
+      <h2>Vendor's file</h2>
+      <pre>{{ invoice.source_text }}</pre>
+    </section>
+    <section>
+      <h2>How the system read it</h2>
+      {% if invoice.parse_error %}
+        <p>The file could not be read: {{ invoice.parse_error }}</p>
+      {% else %}
+        <table>
+          <tr><th>Document type</th><td>{{ invoice.document_type }}</td></tr>
+          <tr><th>Vendor in the file</th><td>{{ invoice.vendor_name }}</td></tr>
+          <tr><th>Vendor matched</th><td>{{ invoice.vendor.name|default:'—' }}</td></tr>
+          <tr><th>Invoice number</th><td>{{ invoice.invoice_number }}</td></tr>
+          <tr><th>Invoice date</th><td>{{ invoice.invoice_date }}</td></tr>
+          <tr><th>Currency</th><td>{{ invoice.currency }}</td></tr>
+          <tr><th>Purchase order in the file</th><td>{{ invoice.po_reference }}</td></tr>
+          <tr><th>Purchase order matched</th><td>{{ invoice.purchase_order.po_number|default:'—' }}</td></tr>
+          <tr><th>Subtotal</th><td>{{ invoice.subtotal|default_if_none:'' }}</td></tr>
+          <tr><th>Tax</th><td>{{ invoice.tax|default_if_none:'' }}</td></tr>
+          <tr><th>Total</th><td>{{ invoice.total|default_if_none:'' }}</td></tr>
+          <tr><th>Notes</th><td>{{ invoice.notes }}</td></tr>
+          {% if invoice.decided_at %}
+            <tr><th>Decided</th><td>{{ invoice.decided_by.username|default:'automatically' }}, {{ invoice.decided_at }}</td></tr>
+          {% endif %}
+        </table>
+
+        <h2>Issues</h2>
+        <ul>
+          {% for issue in issues %}
+            <li>{{ issue.message }}</li>
+          {% empty %}
+            <li>None.</li>
+          {% endfor %}
+        </ul>
+
+        {% for charge in charges %}
+          {% if forloop.first %}<h2>Charges</h2><ul>{% endif %}
+          <li>{{ charge.charge_type }}: {{ charge.amount }}</li>
+          {% if forloop.last %}</ul>{% endif %}
+        {% endfor %}
+      {% endif %}
+    </section>
+  </div>
+
+  {% if not invoice.parse_error %}
+    <h2>Lines</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ formset.management_form }}
+      {{ formset.non_form_errors }}
+      <table>
+        <tr>
+          <th>#</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Price</th><th>Amount</th>
+          <th>Product</th><th>Into stock</th><th>Order line</th>
+          {% if is_open %}<th>Confirm product</th><th>Correct quantity</th>{% endif %}
+        </tr>
+        {% for form in formset %}
+          {% with line=form.instance %}
+            <tr>
+              <td>{{ line.line_no }}{{ form.id }}</td>
+              <td>{{ line.item_code }}</td>
+              <td>{{ line.description }}</td>
+              <td>{{ line.quantity|plain }}</td>
+              <td>{{ line.uom }}</td>
+              <td>{{ line.unit_price|plain }}</td>
+              <td>{{ line.amount }}</td>
+              <td>{{ line.product.sku|default:'—' }}</td>
+              <td>{% if line.stock_quantity is not None %}{{ line.stock_quantity|plain }} {{ line.product.unit }}{% endif %}</td>
+              <td>{{ line.po_line.purchase_order.po_number|default:'—' }}</td>
+              {% if is_open %}
+                <td>{{ form.confirmed_product.errors }}{{ form.confirmed_product }}</td>
+                <td>{{ form.quantity.errors }}{{ form.quantity }}</td>
+              {% endif %}
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </table>
+      {% if is_open %}<button type="submit">Save corrections and check again</button>{% endif %}
+    </form>
+
+    {% if is_open %}
+      <form method="post" action="{% url 'approve_invoice' invoice.pk %}" style="display: inline">
+        {% csrf_token %}<button type="submit">Approve and receive</button>
+      </form>
+      <form method="post" action="{% url 'reject_invoice' invoice.pk %}" style="display: inline">
+        {% csrf_token %}<button type="submit">Reject</button>
+      </form>
+    {% endif %}
+  {% endif %}
+{% endblock %}

@@ -57,6 +57,13 @@ def check_invoice(invoice):
 
 
 @transaction.atomic
+def correct_invoice(invoice, line_formset):
+    lock_open_invoice(invoice)
+    line_formset.save()
+    check_invoice(invoice)
+
+
+@transaction.atomic
 def approve_invoice(invoice, user):
     lock_open_invoice(invoice)
     seen = issue_messages(invoice)

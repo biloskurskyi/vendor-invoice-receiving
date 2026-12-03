@@ -1,0 +1,18 @@
+{% extends 'receiving/base.html' %}
+{% load receiving_tags %}
+
+{% block content %}
+  <h1>Stock</h1>
+  <table>
+    <tr><th>SKU</th><th>Name</th><th>Category</th><th>On hand</th><th>Unit</th></tr>
+    {% for product in object_list %}
+      <tr>
+        <td>{{ product.sku }}</td>
+        <td>{{ product.name }}</td>
+        <td>{{ product.category }}</td>
+        <td>{{ product.on_hand|plain }}</td>
+        <td>{{ product.unit }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endblock %}

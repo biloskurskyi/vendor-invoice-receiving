@@ -1,0 +1,25 @@
+{% extends 'receiving/base.html' %}
+{% load receiving_tags %}
+
+{% block content %}
+  <h1>Purchase orders</h1>
+  <table>
+    <tr><th>Order</th><th>Vendor</th><th>Date</th><th>Status</th><th>SKU</th><th>Ordered</th><th>Received</th><th>Unit cost</th></tr>
+    {% for order in object_list %}
+      {% for line in order.lines.all %}
+        <tr>
+          {% if forloop.first %}
+            <td rowspan="{{ order.lines.all|length }}">{{ order.po_number }}</td>
+            <td rowspan="{{ order.lines.all|length }}">{{ order.vendor.name }}</td>
+            <td rowspan="{{ order.lines.all|length }}">{{ order.order_date }}</td>
+            <td rowspan="{{ order.lines.all|length }}">{{ order.get_status_display }}</td>
+          {% endif %}
+          <td>{{ line.product.sku }}</td>
+          <td>{{ line.qty_ordered|plain }}</td>
+          <td>{{ line.qty_received|plain }}</td>
+          <td>{{ line.unit_cost }} {{ order.currency }}</td>
+        </tr>
+      {% endfor %}
+    {% endfor %}
+  </table>
+{% endblock %}
