@@ -81,3 +81,58 @@ class PurchaseOrderLine(models.Model):
 
     def __str__(self):
         return f'{self.purchase_order} {self.product}'
+
+
+class Invoice(models.Model):
+    source_name = models.CharField(max_length=255)
+    source_text = models.TextField()
+    parse_error = models.TextField(blank=True)
+    document_type = models.CharField(max_length=20, blank=True)
+    vendor_name = models.CharField(max_length=200, blank=True)
+    invoice_number = models.CharField(max_length=50, blank=True)
+    invoice_date = models.DateField(null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    po_reference = models.CharField(max_length=20, blank=True)
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    tax = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(parse_error='') | (~Q(invoice_number='') & Q(invoice_date__isnull=False)),
+                name='invoice_is_read_or_has_parse_error',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.source_name} {self.invoice_number}'
+
+
+class InvoiceLine(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='lines')
+    line_no = models.PositiveIntegerField()
+    item_code = models.CharField(max_length=50, blank=True)
+    description = models.CharField(max_length=255, blank=True)
+    quantity = models.DecimalField(max_digits=12, decimal_places=6)
+    uom = models.CharField(max_length=10, blank=True)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=6)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    serial_numbers = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ['line_no']
+
+    def __str__(self):
+        return f'{self.invoice} line {self.line_no}'
+
+
+class InvoiceCharge(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='charges')
+    charge_type = models.CharField(max_length=50)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    def __str__(self):
+        return f'{self.invoice} {self.charge_type}'
