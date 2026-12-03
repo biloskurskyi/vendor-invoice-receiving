@@ -1,6 +1,6 @@
 # Vendor Invoice Receiving
 
-Take-home project for Luxe Software: load vendor invoices, match them to the catalog and open purchase orders, let staff review them, and receive merchandise into inventory. The task brief is in [TASK.md](TASK.md).
+Take-home project for Luxe Software: load vendor invoices, match them to the catalog and open purchase orders, let staff review them, and receive merchandise into inventory. The task brief is in [TASK.md](TASK.md); design decisions are in [DECISIONS.md](DECISIONS.md); the required results file is [results/outcomes.json](results/outcomes.json).
 
 ## Run
 
@@ -10,7 +10,7 @@ Requires Docker.
 docker compose up
 ```
 
-or `make run`. The app is served at http://localhost:8080 (Django admin login at http://localhost:8080/admin/). PostgreSQL runs in the same compose project and is not exposed to the host.
+or `make run`. The app is served at http://localhost:8080, on this machine only (Django admin login at http://localhost:8080/admin/). PostgreSQL runs in the same compose project and is not exposed to the host.
 
 On start the app applies migrations and runs `python manage.py load_reference_data`, which loads vendors, the catalog, vendor item codes and purchase orders from `data/`. Rows that already exist are left untouched, so a restart never resets stock. It also creates the demo login `staff` with the password from `DEMO_USER_PASSWORD` (locally `local-dev-only-not-a-secret`), if it does not exist yet.
 
@@ -45,6 +45,13 @@ make outcomes
 ```
 
 runs `python manage.py write_outcomes`: it takes the data as shipped, submits the 12 sample invoices in filename order with no human step, and writes `results/outcomes.json`. The whole run happens in one database transaction that is rolled back, so the working database (stock, invoices, logins) is left exactly as it was and the file is the same on every run.
+
+## Repository layout
+
+- `config/` — Django settings and root URLs.
+- `receiving/` — the app: `parsing.py` (files to one shape), `matching.py` (vendor, items, PO, issues), `services.py` (every change to invoices and stock), `views.py` and `api.py` (pages and API over the services), `management/commands/` (data load, demo user, results file), `tests/`.
+- `data/` — the sample catalog, purchase orders and 12 invoices, as shipped.
+- `results/outcomes.json` — the results file, written by `make outcomes`.
 
 ## Configuration
 
