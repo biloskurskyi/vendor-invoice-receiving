@@ -18,6 +18,18 @@ Every page needs a login. At http://localhost:8080 staff upload an invoice file 
 
 The admin shows this data read-only; create an admin login with `docker compose exec web python manage.py createsuperuser`.
 
+## API
+
+A program submits and reads invoices with the same login (HTTP Basic; a browser session works too). Without a login the answer is 401.
+
+```
+curl -u staff:local-dev-only-not-a-secret -F file=@data/invoices/inv_01.json http://localhost:8080/api/invoices/
+curl -u staff:local-dev-only-not-a-secret http://localhost:8080/api/invoices/
+curl -u staff:local-dev-only-not-a-secret http://localhost:8080/api/invoices/1/
+```
+
+`POST /api/invoices/` takes the file in the multipart field `file`, applies the same rules as the upload page and answers 201 with the stored invoice: its status, lines, charges and issues. A file that is not allowed (kind, size, encoding) answers 400 and nothing is stored. Amounts and quantities are JSON strings, so no decimal is lost. Approving and rejecting stay on the review screen.
+
 ## Test
 
 ```
