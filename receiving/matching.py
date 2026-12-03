@@ -31,7 +31,13 @@ Code = InvoiceIssue.Code
 
 
 def match_invoice(invoice, lines):
-    purchase_order = PurchaseOrder.objects.select_related('vendor').filter(po_number=invoice.po_reference).first()
+    # Locking the order row queues two invoices for one order: the second one is checked after the first is received.
+    purchase_order = (
+        PurchaseOrder.objects.select_for_update(of=('self',))
+        .select_related('vendor')
+        .filter(po_number=invoice.po_reference)
+        .first()
+    )
     invoice.vendor = invoice.purchase_order = None
     if invoice.vendor_name:
         invoice.vendor = find_vendor(invoice.vendor_name)

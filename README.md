@@ -22,6 +22,14 @@ make test
 
 Tests run inside the container against PostgreSQL.
 
+## Results file
+
+```
+make outcomes
+```
+
+runs `python manage.py write_outcomes`: it takes the data as shipped, submits the 12 sample invoices in filename order with no human step, and writes `results/outcomes.json`. The whole run happens in one database transaction that is rolled back, so the working database (stock, invoices, logins) is left exactly as it was and the file is the same on every run.
+
 ## Configuration
 
 Settings are read from environment variables: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`. `docker-compose.yml` supplies local-only placeholder values so the project starts with one command; set real values in the environment to override them.
