@@ -121,10 +121,10 @@ Known limits: a wrong receipt cannot be reversed in the app (it needs a reversin
 
 ## 8. Testing
 
-- 77 tests, unit and integration, against real PostgreSQL (`make test`). Each test closes one real danger, and a comment above it names that danger: one test per trap in the sample invoices, decimal parsing (`1.125,00`, `"2,085.00"`), the freight that must be 35 and not 105, repeat approval, a failure in the middle of receiving, a stale page, login on pages and API, hostile files.
+- 99 tests, unit and integration, against real PostgreSQL (`make test`). Each test closes one real danger, and a comment above it names that danger: one test per trap in the sample invoices, decimal parsing (`1.125,00`, `"2,085.00"`), the freight that must be 35 and not 105, repeat approval, a failure in the middle of receiving, a stale page, login on pages and API, hostile files, discounts above a limit, the exact price after a discount, another store.
 - `make outcomes` gives a byte-identical file on every run.
-- Concurrency was checked by hand before submission: 8 parallel approvals of one invoice and 8 parallel uploads of the same file each receive stock exactly once.
-- With more time: the concurrency checks as automated tests, a browser end-to-end test of the review flow, and load tests.
+- Concurrency of invoices was checked by hand before submission: 8 parallel approvals of one invoice and 8 parallel uploads of the same file each receive stock exactly once. For discounts it is an automated test: one person approves and another rejects at the same time, and only one decision is saved.
+- With more time: the concurrency checks of invoices as automated tests, a browser end-to-end test of the review flow, and load tests.
 
 ## 9. What I cut and what I'd do next
 
