@@ -15,7 +15,7 @@ The store owner's rule drives the whole design: **wrong numbers never reach inve
 
 ## 2. Architecture overview
 
-One Django project with one app (`receiving`), PostgreSQL, and everything in Docker Compose. The web pages and the API call the same service functions, so the rules live in one place.
+One Django project, PostgreSQL, and everything in Docker Compose. The web pages and the API call the same service functions, so the rules live in one place. The app `receiving` is described here; the app `sales` (discounts at checkout) is in section 11.
 
 ```
   upload page          API (DRF)
@@ -133,7 +133,7 @@ Cut on purpose, because the brief does not ask for them:
 - consignment stock (MEMO) and credit memos that reduce stock;
 - remembering a newly confirmed vendor code;
 - price tolerance and currency conversion;
-- user roles, a rejection reason, assigning an unknown vendor, editing price or unit on the review page;
+- user roles for invoices (only the discounts at checkout have roles, section 11), a rejection reason, assigning an unknown vendor, editing price or unit on the review page;
 - pagination;
 - background processing (no Celery, no cache).
 
@@ -165,6 +165,31 @@ Where I corrected or rejected the AI:
 - **One-line answers.** When it dismissed a question in one line, I asked for a second look. One such look at the duplicate check found three real bugs: an invoice could be re-checked after receiving, serial numbers given as a string passed the count check, and a date given as a number lost the file.
 - **Upload size.** It called "size checked after upload" a minor finding. I disagreed: a reviewer will try a large file. Now the server answers 413 before reading the body.
 - **Pre-submission review.** I asked for an independent review and a concurrency test. It found a bug the AI had missed: approval compared issues with the database, not with the page the person saw, so a second person could change a quantity just before someone else's approval. Fixed along with six smaller findings.
+
+## 11. Discounts at checkout
+
+A small discount works at once. A discount above a limit waits, and the sale cannot be completed until a person approves, rejects or cancels it.
+
+**Limits.** Associate 5%, manager 20%, owner no limit. The store also has two limits for one sale: discount dollars and the number of discounted pieces. Above a store limit only the owner can approve. Exactly on a limit is allowed.
+
+**Assumptions:**
+
+- A discount is a percent, not dollars.
+- One sale has one discount for the whole sale, or separate discounts for items, never both.
+- Two discounts for the same target (the whole sale or one item) are not added. A new one must be higher, and it replaces the old one.
+- "Quantity" is the number of discounted pieces in one sale. With a limit of 10, a sale of 12 pieces waits for the owner.
+- The store limits count all approved discounts of the sale together, so many small item discounts cannot pass them.
+- A person can approve only a discount that they could give alone. A manager cannot approve 30% for an associate. The limits are counted again at the moment of approval.
+- A person can reject a discount if their limit is higher than the limit of the person who asked.
+- Any employee of the store can cancel a discount. The brief does not ask for it, but without it the store cannot fix a wrong percent.
+- When the store limits change, approved discounts stay. Pending ones use the new limits.
+- A user sees only their own store. A sale of another store answers 404.
+
+**Money** is `Decimal`, rounded half up to cents: once on the subtotal for the whole sale, or once for each item.
+
+**Two people at the same time:** every action locks the sale row first, then checks the rules.
+
+**Cost of this choice:** a discount above 20% waits until the owner is there. A completed sale does not change stock: the items of a sale are not linked to the catalog.
 
 ## How I built it
 
