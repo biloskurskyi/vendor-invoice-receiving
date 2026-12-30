@@ -14,6 +14,8 @@ or `make run`. The app is served at http://localhost:8080, on this machine only 
 
 On start the app applies migrations and runs `python manage.py load_reference_data`, which loads vendors, the catalog, vendor item codes and purchase orders from `data/`. Rows that already exist are left untouched, so a restart never resets stock. It also creates the demo login `staff` with the password from `DEMO_USER_PASSWORD` (locally `local-dev-only-not-a-secret`), if it does not exist yet.
 
+The last command on start, `python manage.py load_sales_example`, loads an example for discounts at checkout: one store (its discount limits are 1,000.00 and 10 pieces), the logins `maya` (associate), `dev` and `rosa` (managers) and `elena` (owner) with the same password, and two open sales, 1001 and 1002. It also leaves existing rows untouched, and does nothing if `DEMO_USER_PASSWORD` is empty. For now sales are visible only in the admin.
+
 Every page needs a login. At http://localhost:8080 staff upload an invoice file (`.json` or `.csv`, up to 1 MB), open it to see the vendor's file next to how the system read and matched it, correct a line's product (for an unknown vendor code) or quantity, and approve or reject the invoice. The Stock and Purchase orders pages show the current numbers.
 
 The admin shows this data read-only; create an admin login with `docker compose exec web python manage.py createsuperuser`.
@@ -50,6 +52,7 @@ runs `python manage.py write_outcomes`: it takes the data as shipped, submits th
 
 - `config/` — Django settings and root URLs.
 - `receiving/` — the app: `parsing.py` (files to one shape), `matching.py` (vendor, items, PO, issues), `services.py` (every change to invoices and stock), `views.py` and `api.py` (pages and API over the services), `management/commands/` (data load, demo user, results file), `tests/`.
+- `sales/` — the app for discounts at checkout: `models.py` (role, store, employee, sale, sale line, discount), `management/commands/` (example data).
 - `data/` — the sample catalog, purchase orders and 12 invoices, as shipped.
 - `results/outcomes.json` — the results file, written by `make outcomes`.
 
